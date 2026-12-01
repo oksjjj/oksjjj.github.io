@@ -860,29 +860,157 @@ $$
 > 
 > ---
 > 
-> **6. 왜 “분산이 낮은(reduced variance)” 형태인가**  
-> 
-> 식 (5)의 각 KL 항은  
-> 확률적 샘플링 대신 폐형식(closed-form) 으로 계산 가능한 가우시안 간 KL로 구성된다.  
+> **6. 왜 “분산이 낮은(reduced variance)” 형태인가**
 >
-> 기존 ELBO(식 3)는  
-> 단일 샘플 $$\mathbf{x}_0 \sim q(\mathbf{x}_0)$$ 을 사용하여  
-> $$\log p_\theta(\mathbf{x}_0)$$ 를 직접 추정해야 하므로  
-> 몬테카를로 추정에 의한 분산이 크다.  
-> 
-> 반면 식 (5)는  
-> - $q(\mathbf{x}_T \mid \mathbf{x}_0)$,  
-> - $q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)$,  
-> - $p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)$  
-> 모두 가우시안 분포로 명시적 파라미터화가 되어 있고,  
-> 각 KL 항이 닫힌 형태로 계산되므로,  
-> 표본 추출에 의한 분산이 발생하지 않는다.  
-> 
-> 즉,  
-> 식 (5)는 원래의 ELBO를  
-> “샘플링 기반 추정(Monte Carlo Estimation)”에서  
-> “가우시안 KL 기반의 결정적 계산(Deterministic KL Computation)”으로 변환한 형태이며,  
-> 따라서 훨씬 분산이 낮고 안정적인 학습 목표를 제공한다.  
+> 여기서 분산 감소(Variance Reduction)란
+> 가우시안 분포 자체의 분산이 감소한다는 의미가 아니라,
+> Loss를 추정하는 과정에서 발생하는 변동성이 감소한다는 의미이다.
+>
+> **(1) 기존 식 (3)의 계산 방식**
+>
+> 기존 식 (3)에서는 순방향 과정을 통해
+> $\mathbf{x}_1, \dots, \mathbf{x}_T$ 를 샘플링하고,
+> 샘플링된 값을 이용하여 Loss를 추정한다.
+>
+> 예를 들어, 특정 시점의 Loss를 계산하기 위해서는
+> $\mathbf{x}_{t-1}$ 과 $\mathbf{x}_t$ 를 샘플링한 후
+> 다음 항을 계산해야 한다.
+>
+> $$
+> -\log
+> \frac{p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)}
+> {q(\mathbf{x}_t \mid \mathbf{x}_{t-1})}
+> $$
+>
+> 그런데 동일한 원본 데이터 $\mathbf{x}_0$ 를 사용하더라도
+> 순방향 과정에서 매번 서로 다른 가우시안 잡음이 샘플링되므로,
+> $\mathbf{x}_{t-1}$ 과 $\mathbf{x}_t$ 의 값이 달라진다.
+>
+> 따라서 매번 계산되는 Loss의 값도 달라진다.
+> 이러한 샘플링에 의한 기댓값 추정 방식을
+> 몬테카를로 추정(Monte Carlo Estimation)이라고 하며,
+> 이 과정에서 추정량의 분산이 발생한다.
+>
+> ---
+>
+> **(2) 식 (5)의 KL 발산을 이용한 계산 방식**
+>
+> 식 (5)에서는 중간 단계의 Loss를 다음과 같이
+> KL 발산(KL Divergence) 형태로 표현한다.
+>
+> $$
+> D_{\mathrm{KL}}\left(
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> \parallel
+> p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)
+> \right)
+> $$
+>
+> KL 발산의 정의에 따라 위 식은 다음과 같다.
+>
+> $$
+> \mathbb{E}_{q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)}
+> \left[
+> \log
+> \frac{
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> }{
+> p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)
+> }
+> \right]
+> $$
+>
+> 즉, $\mathbf{x}_0$ 와 $\mathbf{x}_t$ 가 주어졌을 때,
+> 가능한 모든 $\mathbf{x}_{t-1}$ 에 대한 로그 확률 비율의
+> 기댓값을 계산하는 것이다.
+>
+> 여기서 중요한 점은 두 분포가 모두 가우시안 분포라는 것이다.
+>
+> $$
+> \begin{aligned}
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> &= \mathcal{N}(
+> \mathbf{x}_{t-1};
+> \tilde{\boldsymbol{\mu}}_t,
+> \tilde{\beta}_t\mathbf{I}
+> ) \\
+> p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)
+> &= \mathcal{N}(
+> \mathbf{x}_{t-1};
+> \boldsymbol{\mu}_\theta,
+> \boldsymbol{\Sigma}_\theta
+> )
+> \end{aligned}
+> $$
+>
+> 두 가우시안 분포 사이의 KL 발산은
+> 평균과 공분산만으로 정확하게 계산할 수 있는
+> 폐형식(closed form)이 존재한다.
+>
+> 예를 들어, 두 일변량 가우시안 분포 사이의 KL 발산은
+> 다음과 같이 계산할 수 있다.
+>
+> $$
+> D_{\mathrm{KL}}\left(
+> \mathcal{N}(\mu_q,\sigma_q^2)
+> \parallel
+> \mathcal{N}(\mu_p,\sigma_p^2)
+> \right)
+> =
+> \log\frac{\sigma_p}{\sigma_q}
+> +
+> \frac{\sigma_q^2+(\mu_q-\mu_p)^2}{2\sigma_p^2}
+> -\frac{1}{2}
+> $$
+>
+> 따라서 $\mathbf{x}_{t-1}$ 을 직접 샘플링하지 않고도
+> $\mathbf{x}_{t-1}$ 에 대한 기댓값을 정확하게 계산할 수 있다.
+>
+> ---
+>
+> **(3) 분산이 감소하는 이유**
+>
+> 기존 방식과 KL 발산을 이용한 방식의 차이는 다음과 같다.
+>
+> - 기존 방식:
+>   특정 $\mathbf{x}_{t-1}$ 을 샘플링하고,
+>   해당 샘플을 이용하여 Loss를 계산한다.
+>
+> - KL 발산 방식:
+>   $\mathbf{x}_{t-1}$ 을 직접 샘플링하지 않고,
+>   가능한 모든 $\mathbf{x}_{t-1}$ 에 대한 기댓값을
+>   수학적으로 정확하게 계산한다.
+>
+> 예를 들어, 동일한 $\mathbf{x}_0$ 와 $\mathbf{x}_t$ 에 대해
+> 기존 방식은 서로 다른 $\mathbf{x}_{t-1}$ 이 샘플링될 때마다
+> 서로 다른 Loss 값을 얻는다.
+>
+> 반면 KL 발산 방식은 $\mathbf{x}_{t-1}$ 에 대한 기댓값을
+> 직접 계산하므로 항상 동일한 값을 얻는다.
+>
+> | 구분 | 기존 방식 | KL 발산 방식 |
+> | --- | --- | --- |
+> | 원본 데이터 $\mathbf{x}_0$ | 샘플링 | 샘플링 |
+> | 현재 상태 $\mathbf{x}_t$ | 샘플링 | 샘플링 |
+> | 이전 상태 $\mathbf{x}_{t-1}$ | 샘플링 | 샘플링 불필요 |
+> | 내부 기댓값 | 확률적 추정 | 정확한 계산 |
+> | 추정량의 분산 | 상대적으로 높음 | 상대적으로 낮음 |
+>
+> 또한 종단 항 $L_T$ 역시 가우시안 분포 간의 KL 발산이므로,
+> $\mathbf{x}_T$ 를 직접 샘플링하지 않고 계산할 수 있다.
+>
+> 단, 식 (5)에서도 원본 데이터 $\mathbf{x}_0$ 와
+> 현재 상태 $\mathbf{x}_t$ 에 대한 샘플링은 여전히 필요하므로,
+> 전체 Loss 추정량의 분산이 완전히 제거되는 것은 아니다.
+>
+> 즉, 식 (3)과 식 (5)는 이론적으로 동일한 기댓값을 가지지만,
+> 식 (5)는 일부 확률변수에 대한 기댓값을
+> 샘플링 대신 폐형식으로 정확하게 계산함으로써
+> 샘플링에 의한 분산을 감소시킨다.
+>
+> 따라서 동일한 학습 목적함수를
+> 보다 낮은 분산으로 추정할 수 있으며,
+> 이를 통해 더욱 안정적인 학습이 가능하다.
 
 식의 각 항에 붙은 레이블(label)은 3절(섹션 3)에서 사용된다.  
 
