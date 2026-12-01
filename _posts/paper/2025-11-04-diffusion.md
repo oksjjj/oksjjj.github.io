@@ -236,19 +236,109 @@ $$ p_\theta(\mathbf{x}_0) := \int p_\theta(\mathbf{x}_{0:T}) \, d\mathbf{x}_{1:T
 여기서 $\mathbf{x}_1, \dots, \mathbf{x}_T$ 는  
 데이터 $\mathbf{x}_0 \sim q(\mathbf{x}_0)$ 와 동일한 차원을 가지는 잠재 변수(latents)이다.  
 
-> 이 수식은 확산 모델이 잠재 변수 모델(latent variable model) 로 구성된다는 것을 의미한다.  
->  
-> 즉, 데이터 $\mathbf{x}_0$ 는 단일 확률 변수로 직접 생성되는 것이 아니라,  
-> 여러 단계의 잠재 변수 $\mathbf{x}_1, \mathbf{x}_2, \dots, \mathbf{x}_T$ 를 거쳐  
-> 점진적으로 생성된다는 뜻이다.  
->  
-> $$p_\theta(\mathbf{x}_0)$$ 는 최종적으로 우리가 얻고자 하는 데이터의 확률 분포이며,  
-> 이 분포는 전체 잠재 변수들의 결합 분포 $$p_\theta(\mathbf{x}_{0:T})$$ 를  
-> $$\mathbf{x}_1$$ 부터 $$\mathbf{x}_T$$ 까지 적분(marginalization)하여 얻는다.  
->  
-> 다시 말해, $$\mathbf{x}_1$$~$$\mathbf{x}_T$$ 는  
-> 데이터 생성 과정 중간의 “숨겨진 단계(hidden steps)”들이며,  
-> 모델은 이 잠재 변수들을 통해 데이터의 복잡한 분포를 학습한다.
+> 이 수식은 확산 모델이 잠재 변수 모델(latent variable model)로 구성된다는 것을 의미한다.
+>
+> 즉, 데이터 $$\mathbf{x}_0$$ 는 직접 생성되는 것이 아니라,
+> 여러 단계의 잠재 변수 $$\mathbf{x}_T, \mathbf{x}_{T-1}, \dots, \mathbf{x}_1$$ 을 거쳐
+> 점진적으로 생성된다는 뜻이다.
+>
+> 여기서 $$\mathbf{x}_{0:T}$$ 는 하나의 확률변수를 의미하는 것이 아니라,
+> 시점 $0$ 부터 시점 $T$ 까지의 모든 확률변수를 묶어서 표현한 표기법이다.
+>
+> $$
+> \mathbf{x}_{0:T}
+> :=
+> (\mathbf{x}_0,\mathbf{x}_1,\dots,\mathbf{x}_T)
+> $$
+>
+> 마찬가지로 $$\mathbf{x}_{1:T}$$ 는 원본 데이터 $$\mathbf{x}_0$$ 를 제외한
+> 모든 잠재 변수의 묶음을 의미한다.
+>
+> $$
+> \mathbf{x}_{1:T}
+> :=
+> (\mathbf{x}_1,\mathbf{x}_2,\dots,\mathbf{x}_T)
+> $$
+>
+> 따라서 $$p_\theta(\mathbf{x}_{0:T})$$ 는
+> 원본 데이터와 모든 잠재 변수에 대한 결합 확률분포(joint distribution)를 의미한다.
+>
+> $$
+> p_\theta(\mathbf{x}_{0:T})
+> =
+> p_\theta(\mathbf{x}_0,\mathbf{x}_1,\dots,\mathbf{x}_T)
+> $$
+>
+> 여기서 결합 확률분포에 포함된 확률변수의 나열 순서는
+> 실제 데이터의 생성 순서를 의미하지 않는다.
+>
+> 동일한 확률변수와 그에 대응하는 값을 나타낸다면,
+> 다음과 같이 순서를 반대로 나열하더라도 동일한 결합 확률밀도를 나타낸다.
+>
+> $$
+> \begin{aligned}
+> p_\theta(\mathbf{x}_{0:T})
+> &= p_\theta(\mathbf{x}_0,\mathbf{x}_1,\dots,\mathbf{x}_T) \\
+> &= p_\theta(\mathbf{x}_T,\mathbf{x}_{T-1},\dots,\mathbf{x}_0)
+> \end{aligned}
+> $$
+>
+> 실제 확률적 생성 순서는 결합 확률분포를
+> 어떤 조건부 확률의 곱으로 구성하는지에 의해 결정된다.
+>
+> - 순방향 과정(forward process):
+>   원본 데이터에서 시작하여 점진적으로 잡음을 추가한다.
+>
+> $$
+> \mathbf{x}_0 \rightarrow \mathbf{x}_1
+> \rightarrow \cdots \rightarrow \mathbf{x}_T
+> $$
+>
+> - 역방향 과정(reverse process):
+>   잡음에서 시작하여 점진적으로 데이터를 복원한다.
+>
+> $$
+> \mathbf{x}_T \rightarrow \mathbf{x}_{T-1}
+> \rightarrow \cdots \rightarrow \mathbf{x}_0
+> $$
+>
+> 즉, 역방향 과정에서도 $$\mathbf{x}_{0:T}$$ 라는 표기를 사용하는 이유는
+> 이 표기가 생성 방향을 나타내는 것이 아니라,
+> 결합 확률분포에 포함되는 확률변수의 범위를 나타내기 때문이다.
+>
+> 한편, $$p_\theta(\mathbf{x}_0)$$ 는
+> 최종적으로 우리가 얻고자 하는 데이터의 확률분포이다.
+>
+> 이를 얻기 위해서는 원본 데이터 $$\mathbf{x}_0$$ 와
+> 모든 잠재 변수의 결합 확률분포에서
+> 잠재 변수 $$\mathbf{x}_1$$ 부터 $$\mathbf{x}_T$$ 까지를 적분해야 한다.
+>
+> $$
+> \begin{aligned}
+> p_\theta(\mathbf{x}_0)
+> &:= \int p_\theta(\mathbf{x}_{0:T})\,d\mathbf{x}_{1:T} \\
+> &= \int \cdots \int
+> p_\theta(\mathbf{x}_0,\mathbf{x}_1,\dots,\mathbf{x}_T)
+> \,d\mathbf{x}_1\cdots d\mathbf{x}_T
+> \end{aligned}
+> $$
+>
+> 이러한 과정을 주변화(marginalization)라고 한다.
+>
+> 동일한 데이터 $$\mathbf{x}_0$$ 가 생성되더라도
+> 그 데이터에 도달하는 중간 잠재 변수들의 값은 서로 다를 수 있다.
+>
+> 따라서 특정한 생성 경로 하나만을 고려하는 것이 아니라,
+> $$\mathbf{x}_0$$ 를 생성할 수 있는 모든 가능한 경로를
+> 확률적으로 고려해야 한다.
+>
+> 잠재 변수에 대한 적분은 이러한 모든 가능한 생성 경로의
+> 확률밀도를 합산하는 과정으로 이해할 수 있다.
+>
+> 다시 말해, $$\mathbf{x}_1,\dots,\mathbf{x}_T$$ 는
+> 데이터 생성 과정에서 직접 관측되지 않는 잠재 변수(latent variables)이며,
+> 확산 모델은 이러한 잠재 변수들을 거치는 단계별 확률적 전이를 통해
+> 최종적으로 복잡한 데이터 분포를 표현하고 학습한다.
 
 결합 분포(joint distribution) $p_\theta(\mathbf{x}_{0:T})$ 는  
 역방향 과정(reverse process)이라고 불리며,  
