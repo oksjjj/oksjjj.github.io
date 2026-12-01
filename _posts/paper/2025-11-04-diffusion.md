@@ -926,45 +926,55 @@ $$
 >
 > 여기서 중요한 점은 두 분포가 모두 가우시안 분포라는 것이다.
 >
+> 다만 두 분포가 가우시안 분포인 이유는 서로 다르다.
+>
+> 먼저 역방향 과정의 분포
+> $p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)$ 는
+> 식 (1)에서 가우시안 분포로 정의되었다.
+>
+> 반면 순방향 과정의 사후분포
+> $q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)$ 는
+> 순방향 과정의 정의로부터 수학적으로 유도되는 가우시안 분포이다.
+>
+> 앞서 살펴본 Bayes' Theorem과 Markov Property에 의해
+> 다음이 성립한다.
+>
 > $$
-> \begin{aligned}
 > q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
-> &= \mathcal{N}(
-> \mathbf{x}_{t-1};
-> \tilde{\boldsymbol{\mu}}_t,
-> \tilde{\beta}_t\mathbf{I}
-> ) \\
-> p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)
-> &= \mathcal{N}(
-> \mathbf{x}_{t-1};
-> \boldsymbol{\mu}_\theta,
-> \boldsymbol{\Sigma}_\theta
-> )
-> \end{aligned}
-> $$
->
-> 두 가우시안 분포 사이의 KL 발산은
-> 평균과 공분산만으로 정확하게 계산할 수 있는
-> 폐형식(closed form)이 존재한다.
->
-> 예를 들어, 두 일변량 가우시안 분포 사이의 KL 발산은
-> 다음과 같이 계산할 수 있다.
->
-> $$
-> D_{\mathrm{KL}}\left(
-> \mathcal{N}(\mu_q,\sigma_q^2)
-> \parallel
-> \mathcal{N}(\mu_p,\sigma_p^2)
-> \right)
 > =
-> \log\frac{\sigma_p}{\sigma_q}
-> +
-> \frac{\sigma_q^2+(\mu_q-\mu_p)^2}{2\sigma_p^2}
-> -\frac{1}{2}
+> \frac{
+> q(\mathbf{x}_t \mid \mathbf{x}_{t-1})
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_0)
+> }{
+> q(\mathbf{x}_t \mid \mathbf{x}_0)
+> }
 > $$
 >
-> 따라서 $$\mathbf{x}_{t-1}$$ 을 직접 샘플링하지 않고도
-> $$\mathbf{x}_{t-1}$$ 에 대한 기댓값을 정확하게 계산할 수 있다.
+> 여기서 $\mathbf{x}_t$ 와 $\mathbf{x}_0$ 는 주어진 값이므로,
+> 분모는 $\mathbf{x}_{t-1}$ 에 대해 상수이다.
+>
+> 따라서 다음과 같은 비례 관계가 성립한다.
+>
+> $$
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> \propto
+> q(\mathbf{x}_t \mid \mathbf{x}_{t-1})
+> q(\mathbf{x}_{t-1} \mid \mathbf{x}_0)
+> $$
+>
+> 우변의 두 항은 식 (2)와 식 (4)에 의해
+> $$\mathbf{x}_{t-1}$$ 에 대한 가우시안 형태의 함수로 표현할 수 있다.
+>
+> 두 가우시안 형태의 함수의 곱을 정규화하면
+> 새로운 가우시안 분포가 되므로,
+> 순방향 과정의 사후분포 역시 가우시안 분포가 된다.
+>
+> 이에 대한 구체적인 평균과 공분산의 도출 과정은
+> 이후 식 (6)과 식 (7)에서 자세히 설명한다.
+>
+> 결과적으로 두 분포가 모두 가우시안 분포이므로,
+> 두 분포 사이의 KL 발산을 샘플링 없이
+> 폐형식(closed form)으로 정확하게 계산할 수 있다.
 >
 > ---
 >
