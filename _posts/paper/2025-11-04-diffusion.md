@@ -274,7 +274,8 @@ $$ p_\theta(\mathbf{x}_0) := \int p_\theta(\mathbf{x}_{0:T}) \, d\mathbf{x}_{1:T
 > 노이즈 제거 과정을 확률적으로 표현한다.
 
 이 연쇄는 다음에서 시작한다:  
-$p(\mathbf{x}_T) = \mathcal{N}(\mathbf{x}_T; \mathbf{0}, \mathbf{I})$  
+
+$$p(\mathbf{x}_T) = \mathcal{N}(\mathbf{x}_T; \mathbf{0}, \mathbf{I})$$  
 
 그리고 다음과 같이 표현된다:  
 
