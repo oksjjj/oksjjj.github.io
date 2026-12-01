@@ -721,12 +721,56 @@ $$
 >
 > 순방향 과정의 확률 $$q(\mathbf{x}_t \mid \mathbf{x}_{t-1})$$ 은  
 > 사후 확률 형태 $q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)$ 로 변환될 수 있다.  
-> 결합 확률의 성질로부터 다음이 성립한다:
+> 결합 확률의 성질로부터 다음이 성립한다.
+>
+> 일반적으로 조건부 결합 확률은 조건부 확률의 곱셈 법칙에 의해
+> 다음과 같이 두 가지 형태로 표현할 수 있다.
 >
 > $$
+> \begin{aligned}
+> P(A,B \mid C)
+> &= P(A \mid B,C)\,P(B \mid C) \\
+> &= P(B \mid A,C)\,P(A \mid C)
+> \end{aligned}
+> $$
+>
+> 이를 순방향 과정에 적용하면 다음과 같다.
+>
+> $$
+> \begin{aligned}
 > q(\mathbf{x}_{t-1}, \mathbf{x}_t \mid \mathbf{x}_0)
-> = q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)\, q(\mathbf{x}_t \mid \mathbf{x}_0)
-> = q(\mathbf{x}_t \mid \mathbf{x}_{t-1})\, q(\mathbf{x}_{t-1} \mid \mathbf{x}_0)
+> &= q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> \, q(\mathbf{x}_t \mid \mathbf{x}_0) \\
+> &= q(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{x}_0)
+> \, q(\mathbf{x}_{t-1} \mid \mathbf{x}_0)
+> \end{aligned}
+> $$
+>
+> 순방향 과정은 Markov Chain을 따르므로,
+> 현재 상태 $\mathbf{x}_t$는 직전 상태 $\mathbf{x}_{t-1}$이
+> 주어졌을 때 그 이전 상태들과 조건부 독립이다.
+>
+> 즉, $\mathbf{x}_{t-1}$이 주어지면 초기 상태 $\mathbf{x}_0$에 대한
+> 추가적인 정보가 필요하지 않으므로 Markov Property에 의해
+> 다음이 성립한다.
+>
+> $$
+> q(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{x}_0)
+> = q(\mathbf{x}_t \mid \mathbf{x}_{t-1})
+> $$
+>
+> 따라서 결합 확률은 다음과 같이 정리할 수 있다.
+>
+> $$
+> \begin{aligned}
+> q(\mathbf{x}_{t-1}, \mathbf{x}_t \mid \mathbf{x}_0)
+> &= q(\mathbf{x}_{t-1} \mid \mathbf{x}_t, \mathbf{x}_0)
+> \, q(\mathbf{x}_t \mid \mathbf{x}_0) \\
+> &= q(\mathbf{x}_t \mid \mathbf{x}_{t-1}, \mathbf{x}_0)
+> \, q(\mathbf{x}_{t-1} \mid \mathbf{x}_0) \\
+> &= q(\mathbf{x}_t \mid \mathbf{x}_{t-1})
+> \, q(\mathbf{x}_{t-1} \mid \mathbf{x}_0)
+> \end{aligned}
 > $$
 >
 > 따라서 다음 관계식을 얻는다.
