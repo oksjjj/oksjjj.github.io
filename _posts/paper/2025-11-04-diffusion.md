@@ -2716,6 +2716,74 @@ $$
 >
 > 를 얻는다. 이것이 식 (12)이다.
 
+> **샘플링 식의 도출 과정**
+>
+> 역방향 과정의 확률분포는 다음과 같이 정의된다.
+>
+> $$
+> p_\theta(\mathbf{x}_{t-1}\mid\mathbf{x}_t)
+> =
+> \mathcal{N}(\mathbf{x}_{t-1};\mu_\theta(\mathbf{x}_t,t),\sigma_t^2\mathbf{I})
+> $$
+>
+> 일반적으로 가우시안 분포에서의 샘플링은
+> 재매개변수화(Reparameterization)를 이용하여
+> 다음과 같이 표현할 수 있다.
+>
+> $$
+> \mathbf{x}\sim\mathcal{N}(\boldsymbol{\mu},\sigma^2\mathbf{I})
+> \quad\Longrightarrow\quad
+> \mathbf{x}=\boldsymbol{\mu}+\sigma\mathbf{z},
+> \qquad \mathbf{z}\sim\mathcal{N}(\mathbf{0},\mathbf{I})
+> $$
+>
+> 이를 역방향 과정에 적용하면 다음과 같다.
+>
+> $$
+> \mathbf{x}_{t-1}
+> =
+> \mu_\theta(\mathbf{x}_t,t)+\sigma_t\mathbf{z}
+> $$
+>
+> 여기에 식 (11)에서 정의한 역방향 분포의 평균을 대입한다.
+>
+> $$
+> \mathbf{x}_{t-1}
+> =
+> \frac{1}{\sqrt{\alpha_t}}
+> \left(
+> \mathbf{x}_t
+> -\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}_\theta(\mathbf{x}_t,t)
+> \right)
+> +\sigma_t\mathbf{z}
+> $$
+>
+> 마지막으로 $\beta_t=1-\alpha_t$ 를 대입하면
+> Algorithm 2의 샘플링 식을 얻을 수 있다.
+>
+> $$
+> \boxed{
+> \mathbf{x}_{t-1}
+> =
+> \frac{1}{\sqrt{\alpha_t}}
+> \left(
+> \mathbf{x}_t
+> -\frac{1-\alpha_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}_\theta(\mathbf{x}_t,t)
+> \right)
+> +\sigma_t\mathbf{z}
+> }
+> $$
+>
+> 즉, 식 (11)은 역방향 가우시안 분포의 평균을 계산하는 식이며,
+> Algorithm 2의 샘플링 식은 해당 평균에
+> 확률적 변동 $\sigma_t\mathbf{z}$ 를 추가하여
+> 역방향 분포로부터 $\mathbf{x}_{t-1}$ 을 샘플링하는 식이다.
+>
+> 단, 마지막 단계($t=1$)에서는 $\mathbf{z}=\mathbf{0}$ 으로 설정하여
+> 추가적인 잡음 없이 모델이 계산한 평균을 최종 결과로 사용한다.
+
 이는 여러 단계의 잡음 스케일에 대해  
 각 단계가 인덱스 $t$ 로 구분되는  
 잡음 제거 점수 매칭(denoising score matching)과 유사하다 [55].
