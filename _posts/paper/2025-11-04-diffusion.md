@@ -2077,7 +2077,7 @@ $$
 > 이전 상태 $$\mathbf{x}_{t-1}$$ 의 사후 평균을 계산한다.
 >
 > 여기서는 원본 데이터 $$\mathbf{x}_0$$ 를
-> 현재 상태 $$\mathbf{x}_t$ 와 잡음 $\boldsymbol{\epsilon}$$ 으로
+> 현재 상태 $$\mathbf{x}_t$$ 와 잡음 $$\boldsymbol{\epsilon}$$ 으로
 > 표현하고자 한다.
 >
 > 앞서 사용한 순방향 과정의 표본 생성식
@@ -2345,8 +2345,7 @@ $$
 > 다음과 같다.
 >
 > $$
-> -
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t
+> -\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t
 > \sqrt{1-\bar{\alpha}_t}}
 > {\sqrt{\bar{\alpha}_t}(1-\bar{\alpha}_t)}
 > $$
