@@ -1899,75 +1899,239 @@ L_{t-1} - C
 \end{align}
 $$
 
-> [Step 0] 출발점 — 식 (8)  
+> **[Step 0] 출발점 — 식 (8)**
 >
 > $$
 > \begin{align}
 > L_{t-1}
-> &= \mathbb{E}_q \!\left[\frac{1}{2\sigma_t^2}
-> \left\lVert \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0) - \mu_\theta(\mathbf{x}_t,t)\right\rVert^2 \right]
+> &= \mathbb{E}_q \!\left[
+> \frac{1}{2\sigma_t^2}
+> \left\lVert
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> - \mu_\theta(\mathbf{x}_t,t)
+> \right\rVert^2
+> \right]
 > + C \tag{8}
 > \end{align}
-> $$  
+> $$
 >
-> - $$\tilde{\mu}_t$$ 는 순방향 과정의 사후 평균, $$\mu_\theta$$ 는 역방향 과정의 평균(모델 출력)이다.  
+> - $$\tilde{\mu}_t$$ 는 순방향 과정의 사후분포
+>   $$q(\mathbf{x}_{t-1}\mid\mathbf{x}_t,\mathbf{x}_0)$$ 의 평균이다.
+> - $\mu_\theta$ 는 역방향 과정의 분포
+>   $$p_\theta(\mathbf{x}_{t-1}\mid\mathbf{x}_t)$$ 의 평균으로,
+>   모델이 학습해야 하는 값이다.
 > - $C$ 는 $\theta$ 와 무관한 상수이다.
 >
-> [Step 1] 재매개변수화로 기대값의 변수 변경  
+> 식 (8)은 실제 순방향 사후분포의 평균과
+> 모델이 예측하는 역방향 분포의 평균 사이의
+> 제곱 오차를 최소화하는 형태이다.
 >
-> 순방향 과정의 표본 생성식을 사용한다:  
-> 
-> $$
-> \mathbf{x}_t=\sqrt{\bar{\alpha}_t}\,\mathbf{x}_0+\sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon},
-> \qquad \boldsymbol{\epsilon}\sim\mathcal{N}(0,\mathbf{I}).
-> $$
-> 
-> 이를 이용하면 LOTUS(변수변환 하의 기대값 보존)에 의해
-> $$\mathbb{E}_q[\cdot]\;=\;\mathbb{E}_{\mathbf{x}_0,\boldsymbol{\epsilon}}[\cdot]$$ 로 바뀐다.  
-> 
-> ---
->
-> LOTUS는 “확률 변수의 변환에 대해, 변환된 확률밀도를 직접 구하지 않아도  
-> 기댓값을 계산할 수 있다”는 원리를 의미한다.  
->  
-> 예를 들어, $\mathbf{z}' = f(\mathbf{z})$ 이고 $\mathbf{z} \sim q(\mathbf{z})$ 라면,  
-> 변환된 변수의 기댓값은 다음과 같이 표현할 수 있다.  
->  
-> $$
-> \mathbb{E}_{q_{f}}[h(\mathbf{z}')] 
-> = \int h(\mathbf{z}')\, q_{f}(\mathbf{z}')\, d\mathbf{z}' 
-> = \int h(f(\mathbf{z}))\, q(\mathbf{z})\, d\mathbf{z}
-> $$
->  
-> 즉, 변환 후의 밀도 $q_f(\mathbf{z}')$ 를 명시적으로 계산하지 않아도,  
-> 원래의 분포 $q(\mathbf{z})$ 와 변환 함수 $f$ 만 알면  
-> 기대값을 직접 계산할 수 있다는 뜻이다.  
+> 여기서 기댓값을 계산하기 위해서는
+> 원본 데이터 $$\mathbf{x}_0$$ 와
+> 순방향 과정의 상태 $$\mathbf{x}_t$$ 가 필요하다.
 >
 > ---
 >
-> [Step 1-1] $\tilde{\mu}_t$ 두 번째 인자에 들어가는 $\mathbf{x}_0$ 를 $\mathbf{x}_t,\boldsymbol{\epsilon}$ 로 치환  
+> **[Step 1] 재매개변수화로 기댓값의 변수 변경**
 >
-> 위 식을 $\mathbf{x}_0$ 에 대해 정리하면
-> 
+> 식 (4)에 의해 순방향 과정의 임의 시점 $t$ 에서의
+> 확률분포는 다음과 같이 표현된다.
+>
+> $$
+> q(\mathbf{x}_t\mid\mathbf{x}_0)
+> =
+> \mathcal{N}\left(
+> \mathbf{x}_t;
+> \sqrt{\bar{\alpha}_t}\mathbf{x}_0,
+> (1-\bar{\alpha}_t)\mathbf{I}
+> \right)
+> $$
+>
+> 따라서 다음과 같은 표본 생성식을 사용할 수 있다.
+>
+> $$
+> \mathbf{x}_t
+> =
+> \sqrt{\bar{\alpha}_t}\mathbf{x}_0
+> +
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon},
+> \qquad
+> \boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})
+> $$
+>
+> 즉, $$q(\mathbf{x}_t\mid\mathbf{x}_0)$$ 에서
+> $$\mathbf{x}_t$$ 를 직접 샘플링하는 대신,
+> 표준 가우시안 분포에서 잡음 $$\boldsymbol{\epsilon}$$ 을
+> 샘플링한 후 이를 변환하여 $$\mathbf{x}_t$$ 를 생성할 수 있다.
+>
+> 이러한 방식을 재매개변수화(Reparameterization)라고 한다.
+>
+> 이후의 수식 전개를 위해 이를 다음과 같이 표기한다.
+>
+> $$
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})
+> :=
+> \sqrt{\bar{\alpha}_t}\mathbf{x}_0
+> +
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> $$
+>
+> 여기서 LOTUS(Law of the Unconscious Statistician)를 이용하면
+> 기댓값을 계산하는 확률변수도 변경할 수 있다.
+>
+> 일반적으로 확률변수 $X$ 와 변환 함수 $g$ 에 대해
+> $Y=g(X)$ 라고 하면 다음이 성립한다.
+>
+> $$
+> \begin{aligned}
+> \mathbb{E}_{Y}[f(Y)]
+> &=
+> \mathbb{E}_{X}[f(g(X))] \\
+> &=
+> \int f(g(x))p_X(x)\,dx
+> \end{aligned}
+> $$
+>
+> 즉, 변환된 확률변수 $Y$ 의 확률밀도를 직접 구하지 않고도,
+> 원래 확률변수 $X$ 의 분포와 변환 함수 $g$ 를 이용하여
+> 동일한 기댓값을 계산할 수 있다는 의미이다.
+>
+> 이를 확산 모델에 적용하면,
+> $$\mathbf{x}_0$$ 가 주어졌을 때 다음이 성립한다.
+>
+> $$
+> \begin{aligned}
+> &\mathbb{E}_{\mathbf{x}_t\sim q(\mathbf{x}_t\mid\mathbf{x}_0)}
+> \left[f(\mathbf{x}_t)\right] \\[6pt]
+> &=
+> \mathbb{E}_{\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})}
+> \left[
+> f\left(
+> \sqrt{\bar{\alpha}_t}\mathbf{x}_0
+> +
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> \right)
+> \right]
+> \end{aligned}
+> $$
+>
+> 따라서 원본 데이터 $$\mathbf{x}_0$$ 에 대한 기댓값까지
+> 함께 고려하면 다음과 같이 표현할 수 있다.
+>
+> $$
+> \begin{aligned}
+> &\mathbb{E}_{\mathbf{x}_0,\mathbf{x}_t}
+> \left[f(\mathbf{x}_0,\mathbf{x}_t)\right] \\[6pt]
+> &=
+> \mathbb{E}_{\mathbf{x}_0,\boldsymbol{\epsilon}}
+> \left[
+> f\left(
+> \mathbf{x}_0,
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})
+> \right)
+> \right]
+> \end{aligned}
+> $$
+>
+> 결과적으로 식 (8)의 기댓값은 다음과 같이 변경할 수 있다.
+>
+> $$
+> \mathbb{E}_q
+> =
+> \mathbb{E}_{\mathbf{x}_0,\mathbf{x}_t}
+> \quad\longrightarrow\quad
+> \mathbb{E}_{\mathbf{x}_0,\boldsymbol{\epsilon}}
+> $$
+>
+> 단, 이는 단순히 기댓값의 아래 첨자를 변경하는 것이 아니라,
+> 기댓값 내부의 함수에 포함된 $$\mathbf{x}_t$$ 도
+> $$\mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})$$ 로
+> 함께 변경하는 과정이다.
+>
+> 기존 방식에서는
+> $$\mathbf{x}_0\sim q(\mathbf{x}_0)$$ 를 샘플링한 후,
+> $$\mathbf{x}_t\sim q(\mathbf{x}_t\mid\mathbf{x}_0)$$ 를 샘플링한다.
+>
+> 재매개변수화를 적용한 방식에서는
+> $$\mathbf{x}_0\sim q(\mathbf{x}_0)$$ 와
+> $$\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$$
+> 를 독립적으로 샘플링한 후,
+> 두 값을 이용하여 $\mathbf{x}_t$ 를 계산한다.
+>
+> 즉, 샘플링하는 확률변수와 함수의 표현은 달라지지만,
+> 계산되는 기댓값 자체는 동일하다.
+>
+> ---
+>
+> **[Step 1-1] $$\tilde{\mu}_t$$ 의 두 번째 인자에 들어가는 $$\mathbf{x}_0$$ 를 $$\mathbf{x}_t,\boldsymbol{\epsilon}$$ 로 치환**
+>
+> 식 (8)의 순방향 사후 평균은
+> 다음과 같이 두 개의 인자를 가진다.
+>
+> $$
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> $$
+>
+> 즉, 현재 상태 $$\mathbf{x}_t$$ 와
+> 원본 데이터 $$\mathbf{x}_0$$ 를 이용하여
+> 이전 상태 $$\mathbf{x}_{t-1}$$ 의 사후 평균을 계산한다.
+>
+> 여기서는 원본 데이터 $$\mathbf{x}_0$$ 를
+> 현재 상태 $$\mathbf{x}_t$ 와 잡음 $\boldsymbol{\epsilon}$$ 으로
+> 표현하고자 한다.
+>
+> 앞서 사용한 순방향 과정의 표본 생성식
+>
+> $$
+> \mathbf{x}_t
+> =
+> \sqrt{\bar{\alpha}_t}\mathbf{x}_0
+> +
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> $$
+>
+> 을 $$\mathbf{x}_0$$ 에 대해 정리하면 다음과 같다.
+>
 > $$
 > \mathbf{x}_0
-> = \frac{1}{\sqrt{\bar{\alpha}_t}}
-> \Bigl(\mathbf{x}_t-\sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon}\Bigr).
-> $$
-> 
-> 따라서
->
-> $$
-> \tilde{\mu}_t\bigl(\mathbf{x}_t,\mathbf{x}_0\bigr)
 > =
-> \tilde{\mu}_t\!\Bigl(
-> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),
-> \frac{1}{\sqrt{\bar{\alpha}_t}}\bigl(\mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})
-> -\sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon}\bigr)
-> \Bigr).
+> \frac{1}{\sqrt{\bar{\alpha}_t}}
+> \left(
+> \mathbf{x}_t
+> -
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> \right)
 > $$
 >
-> [Step 1-2] 위 치환을 식 (8)에 대입하여 식 (9) 도출  
+> 따라서 순방향 사후 평균의 두 번째 인자인
+> $$\mathbf{x}_0$$ 를 위 식으로 치환할 수 있다.
+>
+> $$
+> \begin{aligned}
+> &\tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0) \\[6pt]
+> &=
+> \tilde{\mu}_t\left(
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),
+> \frac{1}{\sqrt{\bar{\alpha}_t}}
+> \left(
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})
+> -
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> \right)
+> \right)
+> \end{aligned}
+> $$
+>
+> 이는 순방향 사후 평균 자체를 변경하는 것이 아니라,
+> 동일한 평균을 다른 변수의 조합으로 표현하는 것이다.
+>
+> ---
+>
+> **[Step 1-2] 위 치환을 식 (8)에 대입하여 식 (9) 도출**
+>
+> 앞서 살펴본 재매개변수화에 따른 기댓값의 변수 변경과
+> 순방향 사후 평균의 인자 치환을
+> 식 (8)에 적용하면 다음과 같다.
 >
 > $$
 > \begin{align}
@@ -1985,148 +2149,340 @@ $$
 > - \sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon}
 > \Bigr)
 > \right)
-> - \mu_\theta\!\left(\mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),t\right)
+> - \mu_\theta\!\left(
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),t
+> \right)
 > \right\rVert^2
 > \right] \tag{9}
 > \end{align}
 > $$
 >
-> [Step 2] 순방향 사후 평균(식 (7))의 폐형식 대입  
+> 여기서 $C$ 는 $\theta$ 와 무관한 상수이므로,
+> 학습 과정에서 최적화해야 하는 항과 분리하였다.
 >
-> 순방향 과정의 사후 평균(식 (7))은 다음과 같이 정의된다:
+> 식 (9)는 식 (8)과 동일한 학습 목적함수를 나타내지만,
+> $$\mathbf{x}_t$$ 를 직접 샘플링하는 대신
+> $$\mathbf{x}_0$$ 와 $$\boldsymbol{\epsilon}$$ 을 샘플링하여
+> 계산할 수 있도록 표현한 것이다.
+>
+> ---
+>
+> **[Step 2] 순방향 사후 평균(식 (7))의 폐형식 대입**
+>
+> 순방향 과정의 사후 평균(식 (7))은
+> 다음과 같이 정의된다.
 >
 > $$
-> \tilde{\mu}_t(\mathbf{x}_t, \mathbf{x}_0)
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
 > :=
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}{1 - \bar{\alpha}_t}\mathbf{x}_0
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+> {1-\bar{\alpha}_t}\mathbf{x}_0
 > +
-> \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}\mathbf{x}_t.
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t}\mathbf{x}_t
 > $$
 >
-> 이제 $\mathbf{x}_0$ 를 $\mathbf{x}_t$ 와 $\boldsymbol{\epsilon}$ 으로 표현하는  
-> 순방향 과정의 정의식
+> 위 식은 현재 상태 $$\mathbf{x}_t$$ 와
+> 원본 데이터 $$\mathbf{x}_0$$ 의 선형 결합으로 표현된다.
+>
+> 이제 앞서 도출한 관계식
 >
 > $$
-> \mathbf{x}_t = \sqrt{\bar{\alpha}_t}\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\boldsymbol{\epsilon}
-> \quad\Longrightarrow\quad
-> \mathbf{x}_0 = \frac{1}{\sqrt{\bar{\alpha}_t}}\bigl(\mathbf{x}_t - \sqrt{1 - \bar{\alpha}_t}\boldsymbol{\epsilon}\bigr)
+> \mathbf{x}_0
+> =
+> \frac{1}{\sqrt{\bar{\alpha}_t}}
+> \left(
+> \mathbf{x}_t
+> -
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> \right)
 > $$
 >
-> 을 위 식에 대입하면 다음과 같이 정리된다:
+> 을 순방향 사후 평균에 대입한다.
+>
+> 이를 통해 $$\mathbf{x}_0$$ 와 $$\mathbf{x}_t$$ 의 선형 결합을
+> $$\mathbf{x}_t$$ 와 $$\boldsymbol{\epsilon}$$ 의 선형 결합으로
+> 다시 표현할 수 있다.
 >
 > $$
 > \begin{align}
-> \tilde{\mu}_t(\mathbf{x}_t, \mathbf{x}_0)
-> &= 
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}{1 - \bar{\alpha}_t}
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> &=
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+> {1-\bar{\alpha}_t}
 > \frac{1}{\sqrt{\bar{\alpha}_t}}
-> \bigl(\mathbf{x}_t - \sqrt{1 - \bar{\alpha}_t}\boldsymbol{\epsilon}\bigr)
-> +
-> \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}\mathbf{x}_t \\[6pt]
-> &= 
-> \left[
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}{\sqrt{\bar{\alpha}_t}(1 - \bar{\alpha}_t)}
-> + \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}
-> \right]\mathbf{x}_t
+> \left(
+> \mathbf{x}_t
 > -
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t\sqrt{1 - \bar{\alpha}_t}}{\sqrt{\bar{\alpha}_t}(1 - \bar{\alpha}_t)}\boldsymbol{\epsilon}.
+> \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}
+> \right)
+> +
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t}\mathbf{x}_t \\[6pt]
+> &=
+> \left[
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+> {\sqrt{\bar{\alpha}_t}(1-\bar{\alpha}_t)}
+> +
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t}
+> \right]\mathbf{x}_t \\[6pt]
+> &\quad-
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t
+> \sqrt{1-\bar{\alpha}_t}}
+> {\sqrt{\bar{\alpha}_t}(1-\bar{\alpha}_t)}
+> \boldsymbol{\epsilon}
 > \end{align}
 > $$
 >
-> 여기서 $$\bar{\alpha}_t = \bar{\alpha}_{t-1}\alpha_t$$, $$\beta_t = 1 - \alpha_t$$ 를 이용하면  
-> 각 항의 계수를 단계적으로 단순화할 수 있다.  
->
-> 먼저, $\mathbf{x}_t$ 의 계수를 살펴보면:
+> 여기서 다음 두 관계를 이용하면
+> 각 항의 계수를 단계적으로 단순화할 수 있다.
 >
 > $$
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}{\sqrt{\bar{\alpha}_t}(1 - \bar{\alpha}_t)}
-> + \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}.
+> \begin{aligned}
+> \bar{\alpha}_t
+> &=\bar{\alpha}_{t-1}\alpha_t \\
+> \beta_t
+> &=1-\alpha_t
+> \end{aligned}
 > $$
 >
-> $$\bar{\alpha}_t = \bar{\alpha}_{t-1}\alpha_t$$ 이므로 $$\sqrt{\bar{\alpha}_t} = \sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}$$ 이다.  
-> 이를 대입하면:
+> **(1) $$\mathbf{x}_t$$ 항의 계수 정리**
+>
+> 먼저 $$\mathbf{x}_t$$ 의 계수를 살펴보면 다음과 같다.
 >
 > $$
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}{\sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}(1 - \bar{\alpha}_t)}
-> + \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}
-> = \frac{\beta_t}{\sqrt{\alpha_t}(1 - \bar{\alpha}_t)} + \frac{\sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}.
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+> {\sqrt{\bar{\alpha}_t}(1-\bar{\alpha}_t)}
+> +
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t}
 > $$
 >
-> 이제 공통 분모 $(1 - \bar{\alpha}_t)$ 로 묶어 정리하면:
+> $$\bar{\alpha}_t=\bar{\alpha}_{t-1}\alpha_t$$ 이므로
+> 다음이 성립한다.
 >
 > $$
-> \frac{1}{1 - \bar{\alpha}_t}
-> \left[
-> \frac{\beta_t}{\sqrt{\alpha_t}} + \sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})
-> \right].
-> $$
->
-> 괄호 안의 항을 묶어서 계산한다:
->
-> $$
-> \frac{\beta_t}{\sqrt{\alpha_t}} + \sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})
-> = \frac{1 - \alpha_t}{\sqrt{\alpha_t}} + \sqrt{\alpha_t}(1 - \bar{\alpha}_{t-1})
-> = \frac{1 - \alpha_t + \alpha_t(1 - \bar{\alpha}_{t-1})}{\sqrt{\alpha_t}}
-> = \frac{1 - \alpha_t\bar{\alpha}_{t-1}}{\sqrt{\alpha_t}}.
-> $$
->
-> 따라서 전체 계수는:
->
-> $$
-> \frac{1}{1 - \bar{\alpha}_t}
-> \cdot
-> \frac{1 - \alpha_t\bar{\alpha}_{t-1}}{\sqrt{\alpha_t}}
+> \sqrt{\bar{\alpha}_t}
 > =
-> \frac{1 - \bar{\alpha}_t}{(1 - \bar{\alpha}_t)\sqrt{\alpha_t}}
-> = \frac{1}{\sqrt{\alpha_t}}.
+> \sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}
 > $$
 >
-> 이제 $\boldsymbol{\epsilon}$ 항의 계수를 살펴보면:
+> 이를 대입하면 다음과 같다.
 >
 > $$
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t\sqrt{1 - \bar{\alpha}_t}}{\sqrt{\bar{\alpha}_t}(1 - \bar{\alpha}_t)}.
+> \begin{aligned}
+> &\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+> {\sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}
+> (1-\bar{\alpha}_t)}
+> +
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t} \\[6pt]
+> &=
+> \frac{\beta_t}
+> {\sqrt{\alpha_t}(1-\bar{\alpha}_t)}
+> +
+> \frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+> {1-\bar{\alpha}_t}
+> \end{aligned}
 > $$
 >
-> 마찬가지로 $$\sqrt{\bar{\alpha}_t} = \sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}$$ 를 대입하면:
+> 이제 공통 분모 $$(1-\bar{\alpha}_t)$$ 를 이용하여
+> 묶어 정리하면 다음과 같다.
 >
 > $$
-> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t\sqrt{1 - \bar{\alpha}_t}}{\sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}(1 - \bar{\alpha}_t)}
-> = \frac{\beta_t}{\sqrt{\alpha_t}} \cdot \frac{\sqrt{1 - \bar{\alpha}_t}}{1 - \bar{\alpha}_t}
-> = \frac{\beta_t}{\sqrt{\alpha_t(1 - \bar{\alpha}_t)}}.
+> \frac{1}{1-\bar{\alpha}_t}
+> \left[
+> \frac{\beta_t}{\sqrt{\alpha_t}}
+> +
+> \sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})
+> \right]
 > $$
 >
-> 따라서 두 계수는 각각 다음과 같이 단순화된다:
+> 괄호 안의 항에 $$\beta_t=1-\alpha_t$$ 를 대입하면
+> 다음과 같이 정리할 수 있다.
+>
+> $$
+> \begin{aligned}
+> &\frac{\beta_t}{\sqrt{\alpha_t}}
+> +
+> \sqrt{\alpha_t}(1-\bar{\alpha}_{t-1}) \\[6pt]
+> &=
+> \frac{1-\alpha_t}{\sqrt{\alpha_t}}
+> +
+> \sqrt{\alpha_t}(1-\bar{\alpha}_{t-1}) \\[6pt]
+> &=
+> \frac{
+> 1-\alpha_t+\alpha_t(1-\bar{\alpha}_{t-1})
+> }{\sqrt{\alpha_t}} \\[6pt]
+> &=
+> \frac{1-\alpha_t\bar{\alpha}_{t-1}}
+> {\sqrt{\alpha_t}} \\[6pt]
+> &=
+> \frac{1-\bar{\alpha}_t}{\sqrt{\alpha_t}}
+> \end{aligned}
+> $$
+>
+> 따라서 $$\mathbf{x}_t$$ 의 전체 계수는
+> 다음과 같이 단순화된다.
+>
+> $$
+> \begin{aligned}
+> \frac{1}{1-\bar{\alpha}_t}
+> \cdot
+> \frac{1-\bar{\alpha}_t}{\sqrt{\alpha_t}}
+> &=
+> \frac{1-\bar{\alpha}_t}
+> {(1-\bar{\alpha}_t)\sqrt{\alpha_t}} \\[6pt]
+> &=
+> \frac{1}{\sqrt{\alpha_t}}
+> \end{aligned}
+> $$
+>
+> **(2) $$\boldsymbol{\epsilon}$$ 항의 계수 정리**
+>
+> 이제 $$\boldsymbol{\epsilon}$$ 항의 계수를 살펴보면
+> 다음과 같다.
+>
+> $$
+> -
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t
+> \sqrt{1-\bar{\alpha}_t}}
+> {\sqrt{\bar{\alpha}_t}(1-\bar{\alpha}_t)}
+> $$
+>
+> 마찬가지로 다음 관계를 대입한다.
+>
+> $$
+> \sqrt{\bar{\alpha}_t}
+> =
+> \sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}
+> $$
+>
+> 그러면 다음과 같이 정리된다.
+>
+> $$
+> \begin{aligned}
+> &-
+> \frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t
+> \sqrt{1-\bar{\alpha}_t}}
+> {\sqrt{\bar{\alpha}_{t-1}}\sqrt{\alpha_t}
+> (1-\bar{\alpha}_t)} \\[6pt]
+> &=
+> -
+> \frac{\beta_t}{\sqrt{\alpha_t}}
+> \cdot
+> \frac{\sqrt{1-\bar{\alpha}_t}}
+> {1-\bar{\alpha}_t} \\[6pt]
+> &=
+> -
+> \frac{\beta_t}
+> {\sqrt{\alpha_t}\sqrt{1-\bar{\alpha}_t}} \\[6pt]
+> &=
+> -
+> \frac{\beta_t}
+> {\sqrt{\alpha_t(1-\bar{\alpha}_t)}}
+> \end{aligned}
+> $$
+>
+> **(3) 최종 순방향 사후 평균 정리**
+>
+> 따라서 두 항의 계수는 각각 다음과 같이 단순화된다.
 >
 > $$
 > \boxed{
-> \text{$\mathbf{x}_t$의 계수: } \frac{1}{\sqrt{\alpha_t}},
-> \quad
-> \text{$\boldsymbol{\epsilon}$의 계수: } \frac{\beta_t}{\sqrt{\alpha_t(1 - \bar{\alpha}_t)}}.
+> \begin{aligned}
+> \mathbf{x}_t\text{의 계수:}\quad
+> &\frac{1}{\sqrt{\alpha_t}} \\[6pt]
+> \boldsymbol{\epsilon}\text{의 계수:}\quad
+> &-\frac{\beta_t}
+> {\sqrt{\alpha_t(1-\bar{\alpha}_t)}}
+> \end{aligned}
 > }
 > $$
 >
-> 따라서 다음의 간결한 형태를 얻는다:
+> 이를 이용하면 순방향 사후 평균은 다음과 같이 표현된다.
+>
+> $$
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> =
+> \frac{1}{\sqrt{\alpha_t}}\mathbf{x}_t
+> -
+> \frac{\beta_t}
+> {\sqrt{\alpha_t}\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}
+> $$
+>
+> 공통 계수 $$\frac{1}{\sqrt{\alpha_t}}$$ 를 묶으면
+> 다음의 간결한 형태를 얻는다.
 >
 > $$
 > \boxed{
-> \tilde{\mu}_t(\mathbf{x}_t, \mathbf{x}_0)
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
 > =
 > \frac{1}{\sqrt{\alpha_t}}
 > \left(
 > \mathbf{x}_t
 > -
-> \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}}\boldsymbol{\epsilon}
+> \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}
 > \right)
-> }.
+> }
 > $$
 >
-> 따라서 $\tilde{\mu}_t$ 는 $\mathbf{x}_0$ 대신  
-> 잡음 변수 $\boldsymbol{\epsilon}$ 만으로 표현할 수 있으며,  
-> 이는 모델 학습 시 샘플링이 가능한 형태로 단순화된 표현이다.
+> 위 수식이 의미하는 것은
+> 순방향 사후 평균을 계산하는 데 필요한 정보를
+> 다음과 같이 변경하여 표현할 수 있다는 것이다.
 >
-> 이를 식 (9)의 $\tilde{\mu}_t(\cdot)$ 위치에 대입한다.
+> - 기존 표현: 현재 상태 $$\mathbf{x}_t$$ 와 원본 데이터 $$\mathbf{x}_0$$
+> - 변경된 표현: 현재 상태 $$\mathbf{x}_t$$ 와 잡음 $$\boldsymbol{\epsilon}$$
 >
-> [Step 2-1] 대입 후 정리하여 식 (10) 도출  
+> 즉, 순방향 사후 평균의 계산식에서
+> 원본 데이터 $$\mathbf{x}_0$$ 에 대한 명시적인 의존성을 제거하고,
+> 현재 상태 $$\mathbf{x}_t$$ 와 잡음 $$\boldsymbol{\epsilon}$$ 을
+> 이용하여 동일한 평균을 계산할 수 있다.
+>
+> 단, $$\mathbf{x}_t$$ 자체가 $$\mathbf{x}_0$$ 와
+> $$\boldsymbol{\epsilon}$$ 으로부터 생성되므로,
+> 원본 데이터에 대한 의존성이 완전히 사라진 것은 아니다.
+>
+> 또한 $$\boldsymbol{\epsilon}$$ 은 $$\mathbf{x}_{t-1}$$ 에서
+> $$\mathbf{x}_t$$ 로 전이할 때 한 단계에서 추가된 잡음이 아니라,
+> $$\mathbf{x}_0$$ 에서 $$\mathbf{x}_t$$ 로 전이하는 과정의
+> 누적 잡음을 표준 가우시안 확률변수로 표현한 것이다.
+>
+> 이러한 표현이 중요한 이유는
+> 현재 상태 $$\mathbf{x}_t$$ 가 주어졌을 때,
+> 잡음 $$\boldsymbol{\epsilon}$$ 을 알면
+> 순방향 사후 평균을 계산할 수 있기 때문이다.
+>
+> 따라서 이후에는 신경망이 역방향 분포의 평균을
+> 직접 예측하는 대신, 잡음 $$\boldsymbol{\epsilon}$$ 을
+> 예측하도록 모델을 구성할 수 있다.
+>
+> 이것이 DDPM에서 잡음 예측(Noise Prediction) 방식으로
+> 학습 목적함수를 구성하기 위한 수학적 기반이 된다.
+>
+> ---
+>
+> **[Step 2-1] 대입 후 정리하여 식 (10) 도출**
+>
+> 앞서 도출한 순방향 사후 평균
+>
+> $$
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> =
+> \frac{1}{\sqrt{\alpha_t}}
+> \left(
+> \mathbf{x}_t
+> -
+> \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}
+> \right)
+> $$
+>
+> 을 식 (9)의 $$\tilde{\mu}_t(\cdot)$$ 위치에 대입하면
+> 다음과 같은 식 (10)을 얻는다.
 >
 > $$
 > \begin{align}
@@ -2139,16 +2495,46 @@ $$
 > \frac{1}{\sqrt{\alpha_t}}
 > \Bigl(
 > \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon})
-> - \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}\,\boldsymbol{\epsilon}
+> -
+> \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}
 > \Bigr)
-> - \mu_\theta\!\left(\mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),t\right)
+> -
+> \mu_\theta\!\left(
+> \mathbf{x}_t(\mathbf{x}_0,\boldsymbol{\epsilon}),t
+> \right)
 > \right\rVert^2
 > \right] \tag{10}
 > \end{align}
 > $$
 >
-> 정리하면, (8) → (9)는 재매개변수화에 따른 기대값 변수 변경 및 인자 치환,  
-> (9) → (10)은 순방향 사후 평균의 폐형식(식 (7))을 직접 대입한 단계이다.
+> ---
+>
+> **[정리] 식 (8)에서 식 (10)까지의 전개 과정**
+>
+> - 식 (8) → 식 (9):
+>   재매개변수화를 이용하여 $$\mathbf{x}_t$$ 를
+>   $$\mathbf{x}_0$$ 와 $$\boldsymbol{\epsilon}$$ 의 함수로 표현하고,
+>   LOTUS를 이용하여 기댓값을 계산하는 확률변수를 변경한다.
+>   또한 순방향 사후 평균의 두 번째 인자인 $$\mathbf{x}_0$$ 를
+>   $$\mathbf{x}_t$$ 와 $$\boldsymbol{\epsilon}$$ 으로 치환한다.
+>
+> - 식 (9) → 식 (10):
+>   순방향 사후 평균의 폐형식(식 (7))에
+>   $$\mathbf{x}_0$$ 에 대한 관계식을 대입하고,
+>   각 항의 계수를 정리하여
+>   $$\mathbf{x}_t$$ 와 $$\boldsymbol{\epsilon}$$ 의
+>   선형 결합 형태로 단순화한다.
+>
+> 이러한 과정에서 학습 목적함수 자체는 변경되지 않는다.
+> 동일한 학습 목적함수를 잡음 변수
+> $$\boldsymbol{\epsilon}$$ 을 이용하여 표현할 수 있도록
+> 수학적으로 재구성한 것이다.
+>
+> 결과적으로 순방향 사후 평균과 역방향 분포의 평균 사이의
+> 오차를 최소화하는 문제를,
+> 이후 잡음 예측 오차를 최소화하는 문제로
+> 변환할 수 있는 기반이 마련된다.
 
 ---
 
