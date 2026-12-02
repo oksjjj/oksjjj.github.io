@@ -2566,6 +2566,48 @@ $$
 $\mathbf{x}_t$ 로부터 잡음 $\boldsymbol{\epsilon}$ 을 예측하도록 학습되는  
 함수 근사기(function approximator)이다.  
 
+> 앞서 식 (10)에서 순방향 사후 평균은 다음과 같이 표현되었다.
+>
+> $$
+> \tilde{\mu}_t(\mathbf{x}_t,\mathbf{x}_0)
+> =
+> \frac{1}{\sqrt{\alpha_t}}
+> \left(
+> \mathbf{x}_t
+> -
+> \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}\boldsymbol{\epsilon}
+> \right)
+> $$
+>
+> 여기서 $\alpha_t$, $\beta_t$, $\bar{\alpha}_t$ 는 사전에 결정된 값이며,
+> $\mathbf{x}_t$ 와 $t$ 는 모델의 입력으로 주어진다.
+>
+> 따라서 잡음 $\boldsymbol{\epsilon}$ 만 예측하면
+> 순방향 사후 평균을 근사할 수 있다.
+>
+> 이러한 성질을 이용하여 역방향 분포의 평균 $\mu_\theta$ 를 직접 예측하는 대신,
+> 신경망이 잡음 $\boldsymbol{\epsilon}$ 을 예측하도록 설계한다.
+>
+> 즉, 실제 잡음 $\boldsymbol{\epsilon}$ 을 모델이 예측한 잡음
+> $\boldsymbol{\epsilon}_\theta(\mathbf{x}_t,t)$ 로 대체하면
+> 다음과 같은 매개변수화(식 (11))를 얻을 수 있다.
+>
+> $$
+> \mu_\theta(\mathbf{x}_t,t)
+> :=
+> \frac{1}{\sqrt{\alpha_t}}
+> \left(
+> \mathbf{x}_t
+> -
+> \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+> \boldsymbol{\epsilon}_\theta(\mathbf{x}_t,t)
+> \right)
+> \tag{11}
+> $$
+>
+> 즉, 식 (11)은 평균을 직접 예측하는 문제를
+> 잡음을 예측하는 문제로 전환하기 위한 매개변수화이다.
+
 $$\mathbf{x}_{t-1} \sim p_\theta(\mathbf{x}_{t-1}\mid\mathbf{x}_t)$$ 를 샘플링하기 위해서는  
 다음을 계산한다:
 
