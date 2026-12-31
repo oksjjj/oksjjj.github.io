@@ -4,6 +4,7 @@ title: "[논문 번역] ANOMALY TRANSFORMER: TIME SERIES ANOMALY DETECTION WITH 
 date: 2025-10-03 05:00:00 +0900
 categories:
   - "논문 번역"
+  - "Anomaly Detection"
 tags: []
 ---
 
